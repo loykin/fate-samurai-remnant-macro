@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.idea/
+
+# 실행할 때 쌓이는 캡처
+frames/
+debug/

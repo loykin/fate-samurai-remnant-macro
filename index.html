@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>조불 연습기</title>
+<style>
+  :root {
+    --bg: #14110f;
+    --panel: #1f1b17;
+    --line: #3a332b;
+    --text: #efe6d8;
+    --muted: #9c8f7d;
+    --accent: #d9a441;
+    --ok: #59c48a;
+    --bad: #e5484d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+    font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  header {
+    width: 100%; max-width: 860px; padding: 16px; display: flex;
+    justify-content: space-between; align-items: center; gap: 12px;
+  }
+  h1 { margin: 0; font-size: 20px; letter-spacing: .02em; }
+  h1 small { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 6px; }
+  #pad { font-size: 13px; color: var(--muted); }
+  #pad.on { color: var(--ok); }
+  main { width: 100%; max-width: 860px; padding: 0 16px 32px; }
+  section { display: none; }
+  section.show { display: block; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+
+  /* 메뉴 */
+  .mind { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px;
+          border: 1px solid transparent; cursor: pointer; }
+  .mind + .mind { margin-top: 6px; }
+  .mind.sel { border-color: var(--accent); background: #2a241d; }
+  .mind .name { font-size: 17px; }
+  .mind .sub { font-size: 13px; color: var(--muted); }
+  .mind .counts { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--accent); white-space: nowrap; }
+  .mind .rec { font-size: 12px; color: var(--muted); min-width: 92px; text-align: right; }
+  .settings { margin-top: 14px; display: grid; gap: 12px; }
+  .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .row label { min-width: 150px; }
+  input[type=range] { flex: 1; min-width: 160px; accent-color: var(--accent); }
+  .hint { color: var(--muted); font-size: 13px; line-height: 1.6; margin-top: 14px; }
+  kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font-size: 12px; background: #2a241d; }
+
+  /* 플레이 */
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .rounds { display: flex; gap: 8px; }
+  .rd { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line);
+        display: grid; place-items: center; font-weight: 700; color: var(--muted); }
+  .rd.cur { border-color: var(--accent); color: var(--accent); }
+  .rd.ok { border-color: var(--ok); background: var(--ok); color: #10251a; }
+  .rd.ng { border-color: var(--bad); background: var(--bad); color: #2b0d0e; }
+  .seq { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; min-height: 110px; align-items: center; }
+  .g { width: 84px; height: 84px; border-radius: 50%; background: #fff; border: 3px solid #fff;
+       display: grid; place-items: center; transition: transform .08s, opacity .15s; }
+  .g svg { width: 70%; height: 70%; }
+  .g.cur { border-color: var(--accent); transform: scale(1.08); }
+  .g.done { opacity: .25; }
+  .g.miss { border-color: var(--bad); animation: shake .25s; }
+  @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  .bar { height: 10px; background: #0c0a09; border-radius: 6px; overflow: hidden; margin: 22px 0 10px; }
+  .bar i { display: block; height: 100%; width: 100%; background: var(--accent); }
+  .bar i.low { background: var(--bad); }
+  .msg { text-align: center; min-height: 28px; font-size: 18px; }
+  .msg.ok { color: var(--ok); } .msg.ng { color: var(--bad); }
+  .big { font-size: 44px; text-align: center; padding: 30px 0; color: var(--accent); }
+
+  /* 결과 */
+  .grade { text-align: center; padding: 18px 0 6px; }
+  .grade .jp { font-size: 54px; font-weight: 700; }
+  .grade .ko { color: var(--muted); }
+  .detail { margin: 16px auto 0; max-width: 420px; font-variant-numeric: tabular-nums; }
+  .detail div { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .btns { display: flex; gap: 10px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+  button { background: #2a241d; color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+           padding: 10px 16px; font-size: 15px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  @media (max-width: 520px) {
+    .g { width: 62px; height: 62px; }
+    .mind .rec { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>조불 연습기 <small>Fate/Samurai Remnant 彫仏</small></h1>
+  <div id="pad">컨트롤러 없음: 아무 버튼이나 눌러 연결</div>
+</header>
+
+<main>
+  <section id="menu" class="show">
+    <div class="panel">
+      <div id="minds"></div>
+      <div class="settings">
+        <div class="row">
+          <label for="time">라운드 제한 시간 <b id="timeVal"></b></label>
+          <input id="time" type="range" min="1" max="8" step="0.1">
+        </div>
+        <div class="row">
+          <label for="strict">오입력 시 바로 실패</label>
+          <input id="strict" type="checkbox">
+        </div>
+      </div>
+      <p class="hint">
+        십자키 ↑↓로 마음가짐 선택, <b>×</b>로 시작합니다.<br>
+        키보드로도 됩니다: <kbd>I</kbd> △ · <kbd>J</kbd> □ · <kbd>L</kbd> ○ · <kbd>K</kbd> × (방향키로 선택, <kbd>Enter</kbd>로 시작)<br>
+        라운드 3번 모두 성공하면 天晴, 1번 실패하면 大成功, 2번 실패하면 成功, 3번 다 실패하면 失敗입니다.
+      </p>
+    </div>
+  </section>
+
+  <section id="play">
+    <div class="panel">
+      <div class="top">
+        <div id="playName"></div>
+        <div class="rounds" id="rounds"></div>
+      </div>
+      <div id="stage"></div>
+      <div class="bar"><i id="bar"></i></div>
+      <div class="msg" id="msg"></div>
+    </div>
+  </section>
+
+  <section id="result">
+    <div class="panel">
+      <div class="grade"><div class="jp" id="gradeJp"></div><div class="ko" id="gradeKo"></div></div>
+      <div class="detail" id="detail"></div>
+      <div class="btns">
+        <button id="again"><b>×</b> 다시</button>
+        <button id="back"><b>○</b> 마음가짐 선택</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const FACE = {
+  triangle: { svg: '<polygon points="50,20 78,70 22,70" />' },
+  circle:   { svg: '<circle cx="50" cy="50" r="25" />' },
+  cross:    { svg: '<line x1="27" y1="27" x2="73" y2="73" /><line x1="73" y1="27" x2="27" y2="73" />' },
+  square:   { svg: '<rect x="27" y="27" width="46" height="46" />' },
+};
+const FACE_KEYS = Object.keys(FACE);
+
+// 표준 Gamepad 매핑 (DualSense): 0 ×, 1 ○, 2 □, 3 △, 12~15 십자키, 9 옵션
+const PAD_MAP = { 0: 'cross', 1: 'circle', 2: 'square', 3: 'triangle', 12: 'up', 13: 'down', 14: 'left', 15: 'right', 9: 'options' };
+const KEY_MAP = { i: 'triangle', j: 'square', l: 'circle', k: 'cross',
+                  arrowup: 'up', arrowdown: 'down', enter: 'cross', escape: 'circle' };
+
+// 라운드별 버튼 수는 공략(生臭坊主のゲームメモ) 기준
+const MINDS = [
+  { id: 'earth', jp: '堅固なる地の如く', ko: '땅 · 비사문천상',   counts: [3, 3, 4] },
+  { id: 'water', jp: '澱みなき水の如く', ko: '물 · 대일여래상',   counts: [3, 3, 4] },
+  { id: 'fire',  jp: '猛々しき火の如く', ko: '불 · 부동명왕상',   counts: [4, 4, 5] },
+  { id: 'wind',  jp: '荒れ狂う風の如く', ko: '바람 · 관세음보살상', counts: [4, 4, 5] },
+  { id: 'king',  jp: '厳然たる王の如く', ko: '왕 · 영웅왕상',     counts: [6, 6, 6] },
+];
+const GRADES = [
+  { jp: '天晴', ko: '극상품', color: 'var(--accent)' },
+  { jp: '大成功', ko: '명품', color: 'var(--ok)' },
+  { jp: '成功', ko: '통상품', color: 'var(--text)' },
+  { jp: '失敗', ko: '아무것도 안 나옴', color: 'var(--bad)' },
+];
+
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('chobul:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('chobul:' + k, JSON.stringify(v)); } catch {} },
+};
+
+const $ = id => document.getElementById(id);
+let sel = store.get('sel', 0);
+let timeLimit = store.get('time', 3.0);
+let strict = store.get('strict', true);
+let stats = store.get('stats', {});
+
+let screen = 'menu';
+let run = null;       // { mind, round, results:[], times:[] }
+let seq = [], pos = 0, roundStart = 0, phase = 'idle', phaseUntil = 0;
+
+function glyph(name) {
+  return `<svg viewBox="0 0 100 100" fill="none" stroke="#000" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">${FACE[name].svg}</svg>`;
+}
+
+function show(id) {
+  screen = id;
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('show', s.id === id));
+}
+
+function renderMenu() {
+  $('minds').innerHTML = MINDS.map((m, i) => {
+    const s = stats[m.id] || { tries: 0, perfect: 0 };
+    const rec = s.tries ? `天晴 ${s.perfect}/${s.tries} (${Math.round(s.perfect / s.tries * 100)}%)` : '기록 없음';
+    return `<div class="mind ${i === sel ? 'sel' : ''}" data-i="${i}">
+      <div><div class="name">${m.jp}</div><div class="sub">${m.ko}</div></div>
+      <div class="counts">${m.counts.join(' / ')}</div>
+      <div class="rec">${rec}</div></div>`;
+  }).join('');
+  $('time').value = timeLimit;
+  $('timeVal').textContent = timeLimit.toFixed(1) + '초';
+  $('strict').checked = strict;
+}
+
+$('minds').addEventListener('click', e => {
+  const el = e.target.closest('.mind');
+  if (!el) return;
+  const i = +el.dataset.i;
+  if (i === sel) start(); else { sel = i; store.set('sel', sel); renderMenu(); }
+});
+$('time').addEventListener('input', e => { timeLimit = +e.target.value; store.set('time', timeLimit); renderMenu(); });
+$('strict').addEventListener('change', e => { strict = e.target.checked; store.set('strict', strict); });
+$('again').addEventListener('click', () => start());
+$('back').addEventListener('click', () => { show('menu'); renderMenu(); });
+
+function start() {
+  const mind = MINDS[sel];
+  run = { mind, round: 0, results: [], times: [] };
+  $('playName').textContent = mind.jp;
+  show('play');
+  renderRounds();
+  wait('ready', 900, '<div class="big">準備</div>');
+}
+
+function renderRounds() {
+  $('rounds').innerHTML = run.mind.counts.map((_, i) => {
+    const r = run.results[i];
+    const cls = r === true ? 'ok' : r === false ? 'ng' : i === run.round ? 'cur' : '';
+    return `<div class="rd ${cls}">${i + 1}</div>`;
+  }).join('');
+}
+
+function wait(kind, ms, html) {
+  phase = kind;
+  phaseUntil = performance.now() + ms;
+  if (html != null) $('stage').innerHTML = html;
+  $('bar').style.width = '100%';
+  $('bar').classList.remove('low');
+}
+
+function beginRound() {
+  const n = run.mind.counts[run.round];
+  seq = Array.from({ length: n }, () => FACE_KEYS[Math.floor(Math.random() * 4)]);
+  pos = 0;
+  phase = 'input';
+  roundStart = performance.now();
+  $('msg').textContent = '';
+  $('msg').className = 'msg';
+  renderRounds();
+  renderSeq();
+}
+
+function renderSeq(missIdx = -1) {
+  $('stage').innerHTML = '<div class="seq">' + seq.map((b, i) =>
+    `<div class="g ${i < pos ? 'done' : ''} ${i === pos && phase === 'input' ? 'cur' : ''} ${i === missIdx ? 'miss' : ''}">${glyph(b)}</div>`
+  ).join('') + '</div>';
+}
+
+function endRound(ok, why) {
+  const t = performance.now() - roundStart;
+  run.results[run.round] = ok;
+  if (ok) run.times.push(t);
+  $('msg').textContent = ok ? `성공 ${(t / 1000).toFixed(2)}초` : why;
+  $('msg').className = 'msg ' + (ok ? 'ok' : 'ng');
+  renderRounds();
+  run.round++;
+  if (run.round >= run.mind.counts.length) wait('finish', 700);
+  else wait('between', 700);
+}
+
+function finish() {
+  const fails = run.results.filter(r => !r).length;
+  const g = GRADES[fails];
+  const s = stats[run.mind.id] || { tries: 0, perfect: 0, best: null };
+  s.tries++;
+  if (fails === 0) {
+    s.perfect++;
+    const total = run.times.reduce((a, b) => a + b, 0);
+    if (s.best == null || total < s.best) s.best = total;
+  }
+  stats[run.mind.id] = s;
+  store.set('stats', stats);
+
+  $('gradeJp').textContent = g.jp;
+  $('gradeJp').style.color = g.color;
+  $('gradeKo').textContent = `${run.mind.jp} · ${g.ko}`;
+  const rows = run.mind.counts.map((n, i) =>
+    `<div><span>${i + 1}라운드 (${n}개)</span><span style="color:${run.results[i] ? 'var(--ok)' : 'var(--bad)'}">${run.results[i] ? '성공' : '실패'}</span></div>`);
+  if (run.times.length) {
+    const avg = run.times.reduce((a, b) => a + b, 0) / run.times.length;
+    rows.push(`<div><span>성공 라운드 평균</span><span>${(avg / 1000).toFixed(2)}초</span></div>`);
+  }
+  rows.push(`<div><span>天晴 누적</span><span>${s.perfect} / ${s.tries}</span></div>`);
+  if (s.best != null) rows.push(`<div><span>天晴 최고 기록 (3라운드 합)</span><span>${(s.best / 1000).toFixed(2)}초</span></div>`);
+  $('detail').innerHTML = rows.join('');
+  show('result');
+  phase = 'idle';
+}
+
+function press(btn) {
+  if (screen === 'menu') {
+    if (btn === 'up' || btn === 'down') {
+      sel = (sel + (btn === 'up' ? -1 : 1) + MINDS.length) % MINDS.length;
+      store.set('sel', sel);
+      renderMenu();
+    } else if (btn === 'cross' || btn === 'options') start();
+  } else if (screen === 'play') {
+    if (phase !== 'input' || !FACE[btn]) return;
+    if (btn === seq[pos]) {
+      pos++;
+      if (pos === seq.length) { phase = 'judged'; renderSeq(); endRound(true); }
+      else renderSeq();
+    } else if (strict) {
+      phase = 'judged';
+      renderSeq(pos);
+      endRound(false, '오입력');
+    } else {
+      renderSeq(pos);
+    }
+  } else if (screen === 'result') {
+    if (btn === 'cross') start();
+    else if (btn === 'circle') { show('menu'); renderMenu(); }
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (e.repeat || e.target.tagName === 'INPUT') return;
+  const b = KEY_MAP[e.key.toLowerCase()];
+  if (b) { e.preventDefault(); press(b); }
+});
+
+// 게임패드 폴링: 눌린 순간(rising edge)만 입력으로 처리
+const prev = {};
+window.addEventListener('gamepadconnected', e => {
+  $('pad').textContent = '연결됨: ' + e.gamepad.id.replace(/\s*\(.*\)/, '');
+  $('pad').classList.add('on');
+});
+window.addEventListener('gamepaddisconnected', () => {
+  $('pad').textContent = '컨트롤러 없음: 아무 버튼이나 눌러 연결';
+  $('pad').classList.remove('on');
+});
+
+function pollPads() {
+  for (const gp of navigator.getGamepads ? navigator.getGamepads() : []) {
+    if (!gp) continue;
+    const p = prev[gp.index] || (prev[gp.index] = []);
+    for (const idx in PAD_MAP) {
+      const down = !!(gp.buttons[idx] && gp.buttons[idx].pressed);
+      if (down && !p[idx]) press(PAD_MAP[idx]);
+      p[idx] = down;
+    }
+  }
+}
+
+function tick(now) {
+  pollPads();
+  if (screen === 'play') {
+    if (phase === 'input') {
+      const left = Math.max(0, 1 - (now - roundStart) / (timeLimit * 1000));
+      $('bar').style.width = (left * 100) + '%';
+      $('bar').classList.toggle('low', left < 0.3);
+      if (left <= 0) { phase = 'judged'; renderSeq(); endRound(false, '시간 초과'); }
+    } else if (now >= phaseUntil) {
+      if (phase === 'ready' || phase === 'between') beginRound();
+      else if (phase === 'finish') finish();
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+renderMenu();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
